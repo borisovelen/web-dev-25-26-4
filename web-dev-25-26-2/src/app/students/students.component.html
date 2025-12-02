@@ -67,6 +67,11 @@
         → Manage Universities
       </a>
     </div>
+    <div style="margin-bottom: 1rem;">
+      <a routerLink="/subject" style="color: var(--p-primary-color); text-decoration: none;">
+        → Manage Subjects
+      </a>
+    </div>
 
     <span class="title">Student Form</span>
 
@@ -139,6 +144,21 @@
         ></p-select>
         <span class="error-text" *ngIf="getFieldError('universityId')">
           {{ getFieldError("universityId") }}
+        </span>
+      </div>
+
+      <div class="form-field">
+        <label for="subjectId">Suject</label>
+        <p-multiselect
+          id="subjectId"
+          [options]="subjects"
+          [(ngModel)]="selectedSubjects"
+          formControlName="subjectId"
+          placeholder="Select a subject"
+          [style]="{ width: '100%' }"
+        ></p-multiselect>
+        <span class="error-text" *ngIf="getFieldError('subjectId')">
+          {{ getFieldError("subjectId") }}
         </span>
       </div>
 

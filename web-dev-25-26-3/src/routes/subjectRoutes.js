@@ -2,81 +2,116 @@ const express = require("express");
 const router = express.Router();
 const AppDataSource = require("../config/database");
 
-// TODO: Implement all CRUD operations for subjects
-// Reference: Look at studentRoutes.js and universityRoutes.js for patterns
-
-// POST / - Create a new subject
 router.post("/", async (req, res) => {
   try {
-    // TODO: Extract name, code, credits from req.body
-    // TODO: Validate that name, code, and credits are provided
-    // TODO: Check if code already exists (must be unique)
-    // TODO: Create and save the subject
-    // TODO: Return the created subject with 201 status
-    // TODO: Handle errors appropriately
+    const { name, code, credits } = req.body;
+
+    if (!name || !code || !credits) {
+      return res.status(400).json({ error: "name, code, and credits are required" });
+    }
+
+    const subjectRepo = AppDataSource.getRepository("Subject");
+
+    const existing = await subjectRepo.findOne({ where: { code } });
+    if (existing) {
+      return res.status(409).json({ error: "A subject with this code already exists" });
+    }
+
+    const subject = subjectRepo.create({ name, code, credits });
+    await subjectRepo.save(subject);
+
+    return res.status(201).json(subject);
   } catch (error) {
-    // TODO: Return appropriate error response
+    console.error("Error creating subject:", error);
+    res.status(500).json({ error: "Server error while creating subject" });
   }
 });
 
-// GET / - Get all subjects
 router.get("/", async (req, res) => {
   try {
-    // TODO: Get the Subject repository
-    // TODO: Find all subjects (optionally with students relation)
-    // TODO: Return the subjects array
-    // TODO: Handle errors appropriately
+    const subjectRepo = AppDataSource.getRepository("Subject");
+    const subjects = await subjectRepo.find({
+      relations: ["students"],
+    });
+
+    res.json(subjects);
   } catch (error) {
-    // TODO: Return appropriate error response
+    console.error("Error fetching subjects:", error);
+    res.status(500).json({ error: "Server error while fetching subjects" });
   }
 });
 
-// GET /:id - Get a subject by ID
 router.get("/:id", async (req, res) => {
   try {
-    // TODO: Parse the id from req.params.id
-    // TODO: Get the Subject repository
-    // TODO: Find the subject by id (with students relation)
-    // TODO: If not found, return 404
-    // TODO: Return the subject
-    // TODO: Handle errors appropriately
+    const id = parseInt(req.params.id);
+    const subjectRepo = AppDataSource.getRepository("Subject");
+
+    const subject = await subjectRepo.findOne({
+      where: { id },
+      relations: ["students"],
+    });
+
+    if (!subject) {
+      return res.status(404).json({ error: "Subject not found" });
+    }
+
+    res.json(subject);
   } catch (error) {
-    // TODO: Return appropriate error response
+    console.error("Error fetching subject:", error);
+    res.status(500).json({ error: "Server error while fetching subject" });
   }
 });
 
-// PUT /:id - Update a subject
 router.put("/:id", async (req, res) => {
   try {
-    // TODO: Extract name, code, credits from req.body
-    // TODO: Parse the id from req.params.id
-    // TODO: Get the Subject repository
-    // TODO: Find the subject by id
-    // TODO: If not found, return 404
-    // TODO: Update the fields if provided
-    // TODO: If code is being updated, check for uniqueness
-    // TODO: Save the updated subject
-    // TODO: Return the updated subject
-    // TODO: Handle errors appropriately
+    const { name, code, credits } = req.body;
+    const id = parseInt(req.params.id);
+
+    const subjectRepo = AppDataSource.getRepository("Subject");
+    const subject = await subjectRepo.findOne({ where: { id } });
+
+    if (!subject) {
+      return res.status(404).json({ error: "Subject not found" });
+    }
+
+    if (code && code !== subject.code) {
+      const exists = await subjectRepo.findOne({ where: { code } });
+      if (exists) {
+        return res.status(409).json({ error: "A subject with this code already exists" });
+      }
+    }
+
+    if (name) subject.name = name;
+    if (code) subject.code = code;
+    if (credits !== undefined) subject.credits = credits;
+
+    await subjectRepo.save(subject);
+
+    res.json(subject);
   } catch (error) {
-    // TODO: Return appropriate error response
+    console.error("Error updating subject:", error);
+    res.status(500).json({ error: "Server error while updating subject" });
   }
 });
 
-// DELETE /:id - Delete a subject
 router.delete("/:id", async (req, res) => {
   try {
-    // TODO: Parse the id from req.params.id
-    // TODO: Get the Subject repository
-    // TODO: Find the subject by id
-    // TODO: If not found, return 404
-    // TODO: Delete the subject
-    // TODO: Return 204 status (no content)
-    // TODO: Handle errors appropriately
+    const id = parseInt(req.params.id);
+
+    const subjectRepo = AppDataSource.getRepository("Subject");
+    const subject = await subjectRepo.findOne({ where: { id } });
+
+    if (!subject) {
+      return res.status(404).json({ error: "Subject not found" });
+    }
+
+    await subjectRepo.remove(subject);
+
+    return res.status(204).send();
   } catch (error) {
-    // TODO: Return appropriate error response
+    console.error("Error deleting subject:", error);
+    res.status(500).json({ error: "Server error while deleting subject" });
   }
 });
 
 module.exports = router;
-

@@ -7,6 +7,7 @@ import { MessageModule } from 'primeng/message';
 import { CommonModule } from '@angular/common';
 import { TableModule } from 'primeng/table';
 import { SelectModule } from 'primeng/select';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { ApiService, Student, University } from '../services/api.service';
 
 @Component({
@@ -19,6 +20,7 @@ import { ApiService, Student, University } from '../services/api.service';
     ButtonModule,
     MessageModule,
     ReactiveFormsModule,
+    MultiSelectModule,
     TableModule,
     SelectModule,
   ],
@@ -29,6 +31,7 @@ export class StudentsComponent implements OnInit {
   registrationForm: FormGroup;
   students: Student[] = [];
   universities: Array<{ label: string; value: number }> = [];
+  subjects: Array<{ label: string; value: number | undefined }> = [];
   loading = false;
   error: string | null = null;
   editingStudent: Student | null = null;
@@ -42,12 +45,14 @@ export class StudentsComponent implements OnInit {
       firstName: ['', [Validators.required, Validators.minLength(2)]],
       middleName: [''],
       lastName: ['', [Validators.required, Validators.minLength(2)]],
-      universityId: ['', [Validators.required]]
+      universityId: ['', [Validators.required]],
+      selectedSubjects: ['', [Validators.required]]
     });
   }
 
   ngOnInit() {
     this.loadStudents();
+    this.loadSubjects()
     this.loadUniversities();
   }
 
@@ -82,6 +87,21 @@ export class StudentsComponent implements OnInit {
     });
   }
 
+  loadSubjects() {
+    this.apiService.getSubjects().subscribe({
+      next: (subjects) => {
+        this.subjects = subjects.map(u => ({
+          label: `${u.name} (${u.code})`,
+          value: u.id
+        }));
+      },
+      error: (err) => {
+        this.error = 'Failed to load universities: ' + (err.error?.error || err.message);
+        console.error('Error loading universities:', err);
+      }
+    });
+  }
+
   onSubmit() {
     if (this.registrationForm.valid) {
       this.loading = true;
@@ -92,7 +112,8 @@ export class StudentsComponent implements OnInit {
         firstName: formValue.firstName,
         middleName: formValue.middleName || undefined,
         lastName: formValue.lastName,
-        universityId: formValue.universityId
+        universityId: formValue.universityId,
+        subjects: formValue.selectedSubjects
       };
 
       if (this.editingStudent?.id) {
@@ -139,7 +160,8 @@ export class StudentsComponent implements OnInit {
       firstName: student.firstName,
       middleName: student.middleName || '',
       lastName: student.lastName,
-      universityId: student.universityId || student.university?.id
+      universityId: student.universityId || student.university?.id,
+      subjectId: student.subjectId || student.subject?.id
     });
     // Scroll to form
     window.scrollTo({ top: 0, behavior: 'smooth' });

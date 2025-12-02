@@ -4,9 +4,9 @@ const AppDataSource = require("../config/database");
 
 router.post("/", async (req, res) => {
   try {
-    const { facultyNumber, firstName, middleName, lastName, universityId } = req.body;
+    const { facultyNumber, firstName, middleName, lastName, universityId, subjects } = req.body;
 
-    if (!facultyNumber || !firstName || !lastName || !universityId) {
+    if (!facultyNumber || !firstName || !lastName || !universityId || subjects) {
       return res.status(400).json({
         error: "Faculty number, first name, last name, and university ID are required",
       });
